@@ -1,0 +1,204 @@
+<app-toast></app-toast>
+
+<div class="page">
+  <header class="hero">
+    <div class="hero-text">
+      <h1>📋 Todo Dashboard</h1>
+      <p>Java 17 · Custom ORM · PostgreSQL · Angular</p>
+    </div>
+    <div class="stats">
+      <div class="stat-pill">
+        <span class="num">{{ totalItems() }}</span>
+        <span class="label">Total</span>
+      </div>
+    </div>
+  </header>
+
+  <section class="card add-card">
+    <h2>Add a new todo</h2>
+    <form (ngSubmit)="addTodo()" class="add-form" novalidate>
+      <div class="field">
+        <label for="title">Title</label>
+        <input
+          id="title"
+          type="text"
+          [(ngModel)]="newTitle"
+          name="title"
+          placeholder="e.g. Finish project report"
+          [class.invalid]="formErrors().title"
+        />
+        @if (formErrors().title) {
+          <span class="error-text">{{ formErrors().title }}</span>
+        }
+      </div>
+
+      <div class="field grow">
+        <label for="description">Description</label>
+        <input
+          id="description"
+          type="text"
+          [(ngModel)]="newDescription"
+          name="description"
+          placeholder="Add some details..."
+          [class.invalid]="formErrors().description"
+        />
+        @if (formErrors().description) {
+          <span class="error-text">{{ formErrors().description }}</span>
+        }
+      </div>
+
+      <button type="submit" class="btn primary" [disabled]="creating()">
+        @if (creating()) {
+          <span class="spinner"></span> Saving...
+        } @else {
+          + Add Todo
+        }
+      </button>
+    </form>
+  </section>
+
+  <section class="card table-card">
+    <div class="table-toolbar">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input
+          type="text"
+          placeholder="Search by title..."
+          [ngModel]="searchTerm()"
+          (ngModelChange)="onSearchChange($event)"
+        />
+        @if (searchTerm()) {
+          <button class="clear-search" (click)="clearSearch()" aria-label="Clear search">×</button>
+        }
+      </div>
+
+      <button class="btn danger-outline" (click)="askDeleteAll()" [disabled]="totalItems() === 0">
+        🗑 Delete All
+      </button>
+    </div>
+
+    @if (loading()) {
+      <div class="loading-state">
+        <span class="spinner large"></span>
+        <p>Loading todos...</p>
+      </div>
+    } @else if (pageData().length === 0) {
+      <div class="empty-state">
+        @if (searchTerm()) {
+          <p>No todos match "<strong>{{ searchTerm() }}</strong>"</p>
+        } @else {
+          <p>No todos yet — add your first one above 🎉</p>
+        }
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="col-select">Select</th>
+              <th class="col-id sortable" (click)="sortBy('id')">ID <span class="sort-icon">{{ sortIcon('id') }}</span></th>
+              <th class="col-title sortable" (click)="sortBy('title')">Title <span class="sort-icon">{{ sortIcon('title') }}</span></th>
+              <th class="col-desc">Description</th>
+              <th class="col-status sortable" (click)="sortBy('status')">Status <span class="sort-icon">{{ sortIcon('status') }}</span></th>
+              <th class="col-actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (todo of visibleTodos(); track trackById($index, todo)) {
+              <tr
+                [class.completed-row]="todo.completed"
+                [class.editing-row]="editingId() === todo.id"
+                (dblclick)="startEdit(todo)"
+              >
+                <td class="col-select">
+                  <input
+                    type="checkbox"
+                    class="todo-checkbox"
+                    [checked]="todo.completed"
+                    (change)="toggleComplete(todo)"
+                  />
+                </td>
+                <td class="col-id">#{{ todo.id }}</td>
+
+                @if (editingId() === todo.id) {
+                  <td class="col-title" colspan="2">
+                    <input
+                      type="text"
+                      class="edit-input"
+                      [(ngModel)]="editTitle"
+                      [ngModelOptions]="{ standalone: true }"
+                      placeholder="Title"
+                    />
+                    @if (editErrors().title) {
+                      <span class="error-text">{{ editErrors().title }}</span>
+                    }
+                    <input
+                      type="text"
+                      class="edit-input"
+                      [(ngModel)]="editDescription"
+                      [ngModelOptions]="{ standalone: true }"
+                      placeholder="Description"
+                    />
+                    @if (editErrors().description) {
+                      <span class="error-text">{{ editErrors().description }}</span>
+                    }
+                  </td>
+                } @else {
+                  <td class="col-title"><span [class.strike]="todo.completed">{{ todo.title }}</span></td>
+                  <td class="col-desc"><span [class.strike]="todo.completed">{{ todo.description }}</span></td>
+                }
+
+                <td class="col-status">
+                  <span class="badge" [class.badge-done]="todo.completed" [class.badge-pending]="!todo.completed">
+                    {{ todo.completed ? 'Completed' : 'Pending' }}
+                  </span>
+                </td>
+                <td class="col-actions">
+                  @if (editingId() === todo.id) {
+                    <button class="icon-btn save" (click)="saveEdit(todo)" [disabled]="savingEdit()" title="Save">✓</button>
+                    <button class="icon-btn cancel" (click)="cancelEdit()" title="Cancel">×</button>
+                  } @else {
+                    <button class="icon-btn edit" (click)="startEdit(todo)" title="Edit">✎</button>
+                    <button class="icon-btn delete" (click)="askDeleteOne(todo.id)" title="Delete">🗑</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="pagination-bar">
+        <div class="page-size">
+          <label for="pageSize">Rows per page</label>
+          <select id="pageSize" [ngModel]="pageSize()" (ngModelChange)="changePageSize(+$event)" [ngModelOptions]="{ standalone: true }">
+            <option [ngValue]="5">5</option>
+            <option [ngValue]="10">10</option>
+            <option [ngValue]="20">20</option>
+          </select>
+        </div>
+
+        <div class="page-info">
+          Page {{ currentPage() }} of {{ totalPages() || 1 }} · {{ totalItems() }} total
+        </div>
+
+        <div class="page-controls">
+          <button class="page-btn" (click)="prevPage()" [disabled]="currentPage() === 1">‹ Prev</button>
+          @for (n of pageNumbers(); track n) {
+            <button class="page-btn" [class.active]="n === currentPage()" (click)="goToPage(n)">{{ n }}</button>
+          }
+          <button class="page-btn" (click)="nextPage()" [disabled]="currentPage() === totalPages()">Next ›</button>
+        </div>
+      </div>
+      <p class="hint">Tip: double-click a row to edit it.</p>
+    }
+  </section>
+</div>
+
+<app-confirm-dialog
+  [open]="confirmOpen()"
+  [title]="confirmMode() === 'all' ? 'Delete all todos?' : 'Delete this todo?'"
+  [message]="confirmDialogMessage()"
+  confirmLabel="Delete"
+  (confirmed)="onConfirmDelete()"
+  (cancelled)="onCancelDelete()"
+></app-confirm-dialog>

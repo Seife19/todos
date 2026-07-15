@@ -1,0 +1,20 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "Launch Todo Backend (Main)",
+      "request": "launch",
+      "mainClass": "com.todoapp.Main",
+      "projectName": "todo-backend",
+      "env": {
+        "DB_HOST": "localhost",
+        "DB_PORT": "5432",
+        "DB_NAME": "todoapp",
+        "DB_USER": "postgres",
+        "DB_PASSWORD": "1234",
+        "SERVER_PORT": "8080"
+      }
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+<div class="login-page">
+  <div class="login-card">
+    <div class="brand">
+      <div class="brand-icon">📋</div>
+      <h1>Welcome back</h1>
+      <p>Log in to manage your todos</p>
+    </div>
+
+    <form (ngSubmit)="submit()" novalidate>
+      <div class="field">
+        <label for="email">Email</label>
+        <input
+          id="email"
+          type="email"
+          [(ngModel)]="email"
+          name="email"
+          placeholder="you@example.com"
+          [class.invalid]="errors().email"
+          autocomplete="username"
+        />
+        @if (errors().email) {
+          <span class="error-text">{{ errors().email }}</span>
+        }
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <input
+          id="password"
+          type="password"
+          [(ngModel)]="password"
+          name="password"
+          placeholder="••••••••"
+          [class.invalid]="errors().password"
+          autocomplete="current-password"
+        />
+        @if (errors().password) {
+          <span class="error-text">{{ errors().password }}</span>
+        }
+      </div>
+
+      @if (serverError()) {
+        <div class="server-error">⚠ {{ serverError() }}</div>
+      }
+
+      <button type="submit" class="btn primary" [disabled]="loading()">
+        @if (loading()) {
+          <span class="spinner"></span> Logging in...
+        } @else {
+          Log In
+        }
+      </button>
+    </form>
+
+    <p class="hint">No account yet? Ask your admin to insert one directly into the <code>users</code> table for now.</p>
+  </div>
+</div>

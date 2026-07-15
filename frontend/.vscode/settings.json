@@ -1,0 +1,7 @@
+{
+  "editor.defaultFormatter": "vscode.typescript-language-features",
+  "files.associations": {
+    "*.html": "html"
+  },
+  "typescript.tsdk": "node_modules/typescript/lib"
+}
