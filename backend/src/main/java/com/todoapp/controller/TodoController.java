@@ -5,6 +5,7 @@ import com.google.gson.GsonBuilder;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import com.todoapp.model.Todo;
+import com.todoapp.dto.PageResponse;
 import com.todoapp.service.NotFoundException;
 import com.todoapp.service.TodoService;
 import com.todoapp.service.ValidationException;
@@ -14,7 +15,6 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -82,12 +82,19 @@ public class TodoController implements HttpHandler {
     private void handleGetAll(HttpExchange exchange) throws IOException {
         Map<String, String> query = parseQuery(exchange.getRequestURI().getRawQuery());
         String search = query.get("search");
+        int page = parsePositiveInt(query.get("page"), 1);
+        int size = parsePositiveInt(query.get("size"), 5);
+        PageResponse<Todo> result = todoService.getPage(page, size, search);
+        sendJson(exchange, 200, result);
+    }
 
-        List<Todo> todos = (search != null && !search.isBlank())
-                ? todoService.search(search)
-                : todoService.getAll();
-
-        sendJson(exchange, 200, todos);
+    private int parsePositiveInt(String value, int fallback) {
+        if (value == null || value.isBlank()) return fallback;
+        try {
+            return Math.max(Integer.parseInt(value), 1);
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
     }
 
     private void handleGetOne(HttpExchange exchange, Long id) throws IOException {
